@@ -1,0 +1,2304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>GlobalRent</title>
+<style>
+/* ===== Editorial Utility Design Tokens ===== */
+:root {
+  color-scheme: light;
+  --bg: #f6f4ef;
+  --surface: #ffffff;
+  --surface-2: #efece4;
+  --ink: #16181d;
+  --ink-2: #383c46;
+  --muted: #5e636e;
+  --border: #e3dfd6;
+  --border-strong: #cfc9bc;
+  --accent: #135d52;
+  --accent-hover: #0e4940;
+  --accent-soft: #e4f1ee;
+  --on-accent: #ffffff;
+  --amber: #a8560b;
+  --amber-soft: #fcf0df;
+  --danger: #b42318;
+  --danger-soft: #fde8e6;
+  --shadow-sm: 0 1px 2px rgba(22, 24, 29, 0.05);
+  --shadow-md: 0 14px 34px rgba(22, 24, 29, 0.11);
+  --radius: 14px;
+  --radius-sm: 10px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #111317;
+    --surface: #191c22;
+    --surface-2: #22262e;
+    --ink: #eceef2;
+    --ink-2: #c9ced8;
+    --muted: #98a0ae;
+    --border: #2b303a;
+    --border-strong: #3d4452;
+    --accent: #48c9b0;
+    --accent-hover: #62d6c0;
+    --accent-soft: #132c28;
+    --on-accent: #071d19;
+    --amber: #f3a73b;
+    --amber-soft: #2e2210;
+    --danger: #f87171;
+    --danger-soft: #321818;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 16px 40px rgba(0, 0, 0, 0.52);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111317;
+  --surface: #191c22;
+  --surface-2: #22262e;
+  --ink: #eceef2;
+  --ink-2: #c9ced8;
+  --muted: #98a0ae;
+  --border: #2b303a;
+  --border-strong: #3d4452;
+  --accent: #48c9b0;
+  --accent-hover: #62d6c0;
+  --accent-soft: #132c28;
+  --on-accent: #071d19;
+  --amber: #f3a73b;
+  --amber-soft: #2e2210;
+  --danger: #f87171;
+  --danger-soft: #321818;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 16px 40px rgba(0, 0, 0, 0.52);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Noto Sans JP", "Noto Sans KR", "Noto Sans TC", "Noto Sans Thai", system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.num, .kpi-val, .row-amt, input[type="number"], input[type="date"] {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes panelFade {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.panel-fade { animation: panelFade 0.2s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* ===== Auth Portal ===== */
+.auth-wrap {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(18px + env(safe-area-inset-top, 0px)) 16px calc(24px + env(safe-area-inset-bottom, 0px));
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 430px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 22px;
+  box-shadow: var(--shadow-md);
+  animation: panelFade 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.auth-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.brand-mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--on-accent);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.brand h1 { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; margin: 0; }
+.brand-sub { font-size: 12px; color: var(--muted); display: block; }
+
+/* Sliding Role Toggle */
+.role-switch {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 3px;
+  margin-bottom: 14px;
+}
+.role-thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc(50% - 3px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+.role-switch[data-role="tenant"] .role-thumb { transform: translateX(100%); }
+.role-switch button {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+  border: 0;
+  min-height: 36px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  border-radius: 8px;
+}
+.role-switch button.active { color: var(--ink); }
+
+.auth-modes {
+  display: flex;
+  gap: 18px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 14px;
+}
+.auth-modes button {
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  padding: 4px 2px 10px;
+  min-height: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.auth-modes button.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+.auth-err {
+  display: none;
+  background: var(--danger-soft);
+  color: var(--danger);
+  border: 1px solid color-mix(in srgb, var(--danger) 32%, transparent);
+  border-radius: var(--radius-sm);
+  padding: 9px 12px;
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+.auth-err.show { display: block; }
+
+.auth-demo {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  display: grid;
+  gap: 8px;
+}
+.auth-demo small { color: var(--muted); font-size: 12px; }
+
+/* ===== App Shell ===== */
+.app-shell {
+  display: none;
+  max-width: 580px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 16px calc(96px + env(safe-area-inset-bottom, 0px));
+}
+.app-shell.active { display: block; }
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.header-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.role-tag {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+.banner {
+  display: none;
+  background: var(--amber-soft);
+  color: var(--amber);
+  border: 1px solid color-mix(in srgb, var(--amber) 35%, transparent);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  margin-bottom: 12px;
+}
+.banner.show { display: block; }
+
+.tab-panel { display: none; }
+.tab-panel.on { display: block; }
+
+/* Cards & KPIs */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow-sm);
+}
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.card h2 { font-size: 15px; font-weight: 650; letter-spacing: -0.01em; margin: 0; }
+.card-sub { font-size: 12.5px; color: var(--muted); margin: -4px 0 12px; }
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.kpi {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 13px 14px;
+  box-shadow: var(--shadow-sm);
+}
+.kpi-label { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+.dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.dot.paid { background: var(--accent); }
+.dot.review { background: var(--amber); }
+.dot.due { background: var(--muted); }
+.dot.overdue { background: var(--danger); }
+.kpi-val { font-size: 19px; font-weight: 700; letter-spacing: -0.02em; word-break: break-word; }
+.kpi.overdue .kpi-val { color: var(--danger); }
+.kpi.review .kpi-val { color: var(--amber); }
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.badge-paid { background: var(--accent-soft); color: var(--accent); }
+.badge-review { background: var(--amber-soft); color: var(--amber); }
+.badge-due { background: var(--surface-2); color: var(--ink-2); }
+.badge-overdue { background: var(--danger-soft); color: var(--danger); }
+
+/* Forms & Buttons */
+form.stack { display: grid; gap: 9px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+@media (max-width: 420px) { .form-row { grid-template-columns: 1fr; } }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field label { font-size: 12px; font-weight: 500; color: var(--muted); }
+
+input, select, textarea {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 11px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  outline: none;
+  transition: border-color 0.15s, background 0.15s;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--accent); background: var(--surface); }
+textarea { min-height: 74px; resize: vertical; line-height: 1.45; }
+
+.compact-select {
+  width: auto;
+  min-height: 34px;
+  padding: 4px 9px;
+  font-size: 12.5px;
+  font-weight: 600;
+  border-radius: 9px;
+  background: var(--surface);
+}
+
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 7px 13px;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, transform 0.08s;
+  white-space: nowrap;
+}
+button:hover { background: var(--surface-2); }
+button:active { transform: scale(0.98); }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+button.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+button.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+button.ghost:hover { background: var(--surface-2); color: var(--ink); }
+button.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 32%, transparent); background: transparent; }
+button.danger:hover { background: var(--danger-soft); }
+button.sm { min-height: 32px; padding: 4px 10px; font-size: 12.5px; border-radius: 8px; }
+
+.btn-row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+
+.chip {
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: 12.5px;
+  font-weight: 500;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--ink-2);
+}
+.chip.active, .chip[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.filter-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 10px; scrollbar-width: none; }
+.filter-bar::-webkit-scrollbar { display: none; }
+
+/* Lists & Meters */
+.list { display: flex; flex-direction: column; }
+.row-item {
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.row-item:first-child { border-top: 0; padding-top: 4px; }
+.row-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.row-main { min-width: 0; flex: 1; }
+.row-title { font-size: 14.5px; font-weight: 600; word-break: break-word; }
+.row-sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+.row-amt { font-size: 15px; font-weight: 700; text-align: right; flex-shrink: 0; }
+.row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+.meter { height: 5px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin-top: 6px; }
+.meter > i { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+
+.empty { text-align: center; padding: 18px 12px; color: var(--muted); font-size: 13.5px; }
+.divider { height: 1px; background: var(--border); margin: 14px 0; }
+
+.output-box {
+  margin-top: 10px;
+  padding: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  white-space: pre-wrap;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.output-box:empty { display: none; }
+
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 3px;
+  gap: 3px;
+}
+.segmented button { min-height: 32px; border: 0; background: transparent; color: var(--muted); font-size: 12.5px; border-radius: 7px; }
+.segmented button.active { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); }
+
+/* QR Preview Box */
+.qr-card {
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  gap: 12px;
+  align-items: center;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  margin-top: 10px;
+}
+@media (max-width: 420px) { .qr-card { grid-template-columns: 1fr; justify-items: center; text-align: center; } }
+.qr-box {
+  width: 104px;
+  height: 104px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 6px;
+}
+.qr-box img, .qr-box canvas { max-width: 100%; max-height: 100%; display: block; }
+
+/* Camera Scanner */
+.cam-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: #0c0e12;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  display: grid;
+  place-items: center;
+}
+.cam-stage video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cam-reticle {
+  position: absolute;
+  width: 58%;
+  height: 58%;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  border-radius: 12px;
+  box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.34);
+  pointer-events: none;
+}
+.cam-status { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+
+/* File input label */
+.file-btn {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.file-btn:hover { background: var(--surface-2); }
+.file-btn input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+/* Modals */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: rgba(0, 0, 0, 0.5);
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 14px;
+}
+.modal-backdrop.open { display: flex; }
+@media (min-width: 560px) { .modal-backdrop { align-items: center; } }
+.modal-card {
+  width: 100%;
+  max-width: 500px;
+  max-height: 88dvh;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 18px;
+  box-shadow: var(--shadow-md);
+  animation: panelFade 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.summary-strip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--surface-2);
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  margin: 10px 0;
+  font-size: 13.5px;
+}
+
+.sheet {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 13px;
+  font-size: 13px;
+}
+.sheet dl { margin: 8px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; }
+.sheet dt { color: var(--muted); }
+.sheet dd { margin: 0; font-weight: 600; text-align: right; }
+
+/* Bottom Nav */
+.bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid var(--border);
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+}
+.nav-inner { max-width: 580px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
+.nav-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 50px;
+  padding: 4px 2px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+  border-radius: 10px;
+}
+.nav-btn:hover { background: var(--surface-2); }
+.nav-btn.active { color: var(--accent); font-weight: 600; background: var(--accent-soft); }
+.nav-btn svg { width: 20px; height: 20px; stroke-width: 1.75; }
+
+/* Toast */
+#toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+  transform: translate(-50%, 14px);
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 9px 16px;
+  border-radius: 999px;
+  box-shadow: var(--shadow-md);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s, transform 0.2s;
+  z-index: 90;
+  max-width: calc(100vw - 32px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+
+<!-- ========== AUTH PORTAL ========== -->
+<div id="authWrap" class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-head">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg>
+        </div>
+        <div>
+          <h1>GlobalRent</h1>
+          <span class="brand-sub">Ledger, QR rails &amp; bill splits</span>
+        </div>
+      </div>
+      <select id="authTheme" class="compact-select" aria-label="Theme">
+        <option value="system">System</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </div>
+
+    <div id="roleSwitch" class="role-switch" data-role="landlord" role="tablist" aria-label="Role">
+      <div class="role-thumb" aria-hidden="true"></div>
+      <button type="button" class="active" data-role="landlord" role="tab" aria-selected="true">Landlord</button>
+      <button type="button" data-role="tenant" role="tab" aria-selected="false">Tenant</button>
+    </div>
+
+    <div class="auth-modes" role="tablist">
+      <button type="button" class="active" data-auth-mode="login" role="tab">Log In</button>
+      <button type="button" data-auth-mode="signup" role="tab">Sign Up</button>
+    </div>
+
+    <div id="authError" class="auth-err" role="alert"></div>
+
+    <form id="loginForm" class="stack panel-fade">
+      <div class="field">
+        <label for="loginId">Email or username</label>
+        <input id="loginId" name="identifier" required autocomplete="username" placeholder="landlord@globalrent.local">
+      </div>
+      <div class="field">
+        <label for="loginPass">Password</label>
+        <input id="loginPass" name="password" type="password" required autocomplete="current-password" placeholder="••••••••">
+      </div>
+      <button type="submit" class="primary">Log In</button>
+    </form>
+
+    <form id="signupForm" class="stack panel-fade" style="display:none">
+      <div class="field">
+        <label for="signupName">Full name</label>
+        <input id="signupName" name="name" required placeholder="Elena Reyes">
+      </div>
+      <div class="field">
+        <label for="signupId">Email or username</label>
+        <input id="signupId" name="identifier" required autocomplete="username" placeholder="elena@example.com">
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label for="signupPass">Password</label>
+          <input id="signupPass" name="password" type="password" required minlength="4" autocomplete="new-password" placeholder="Min 4 chars">
+        </div>
+        <div class="field">
+          <label for="signupCountry">Country</label>
+          <select id="signupCountry" name="country"></select>
+        </div>
+      </div>
+      <div class="field" id="signupUnitRow" style="display:none">
+        <label for="signupUnit">Unit code (optional)</label>
+        <input id="signupUnit" name="unitCode" placeholder="e.g. Apt 2A">
+      </div>
+      <button type="submit" class="primary">Create account</button>
+    </form>
+
+    <div class="auth-demo">
+      <small>Instant demo accounts &amp; offline preview</small>
+      <div class="btn-row">
+        <button type="button" class="sm" id="demoLandlordBtn" style="flex:1">Demo Landlord</button>
+        <button type="button" class="sm" id="demoTenantBtn" style="flex:1">Demo Tenant</button>
+      </div>
+      <button type="button" class="sm ghost" id="guestPreviewBtn">Continue as guest / preview</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== APP SHELL ========== -->
+<div id="appShell" class="app-shell">
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg>
+      </div>
+      <div>
+        <h1 id="headerTitle">GlobalRent <span class="role-tag" id="headerRoleTag">Landlord</span></h1>
+        <span class="brand-sub" id="headerSub">Ledger</span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <select id="country" class="compact-select" aria-label="Country and currency"></select>
+      <button type="button" class="sm ghost" id="signOutBtn">Sign out</button>
+    </div>
+  </header>
+
+  <div id="storageBanner" class="banner" role="alert">
+    localStorage is unavailable in this context. Export a JSON backup before closing.
+  </div>
+
+  <!-- HOME -->
+  <div id="tab-home" class="tab-panel on">
+    <div class="kpi-grid" id="kpiGrid"></div>
+
+    <section class="card" id="landlordQueueCard">
+      <div class="card-head">
+        <h2>Needs attention</h2>
+        <div class="btn-row">
+          <button type="button" class="sm" id="applyFeesBtn">Apply late fees</button>
+          <button type="button" class="sm ghost" id="quickSampleBtn" style="display:none">Load sample</button>
+        </div>
+      </div>
+      <div id="queueList" class="list"></div>
+    </section>
+
+    <section class="card" id="tenantLeaseCard" style="display:none">
+      <div class="card-head"><h2>Active lease &amp; QR rail</h2></div>
+      <div id="tenantLeaseBody" class="sheet"></div>
+      <div id="tenantRailQr"></div>
+    </section>
+
+    <section class="card" id="tenantNoticesCard" style="display:none">
+      <div class="card-head"><h2>Building notices</h2></div>
+      <div id="tenantNoticesList" class="list"></div>
+    </section>
+
+    <section class="card" id="assistantCard">
+      <div class="card-head">
+        <h2>Reminders &amp; calculator</h2>
+        <select id="lang" class="compact-select" aria-label="Reminder language"></select>
+      </div>
+      <form id="askForm" class="stack">
+        <div class="btn-row" style="flex-wrap:nowrap">
+          <input name="q" placeholder="who is overdue, remind Maya, split 120 across 3" required>
+          <button type="submit" class="primary">Ask</button>
+        </div>
+      </form>
+      <div class="btn-row" style="margin-top:8px">
+        <button type="button" class="chip" data-quick="who is overdue">Overdue</button>
+        <button type="button" class="chip" data-quick="who hasn't paid">Unpaid</button>
+        <button type="button" class="chip" data-quick="split 120 across 3">Split 120 / 3</button>
+      </div>
+      <div id="askOut" class="output-box" role="status" aria-live="polite"></div>
+      <div id="askCopyWrap" style="margin-top:8px;display:none">
+        <button type="button" class="sm" id="copyAskBtn">Copy message</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- RENT / PAY -->
+  <div id="tab-rent" class="tab-panel">
+    <div id="landlordBillingTools">
+      <section class="card">
+        <div class="card-head"><h2>Bill rent &amp; late policy</h2></div>
+        <p class="card-sub">Idempotent per due date. Late fees only apply after the grace period.</p>
+        <form id="billRentForm" class="stack">
+          <div class="form-row">
+            <div class="field"><label for="rentDue">Due date</label><input id="rentDue" name="due" type="date" required></div>
+            <div class="field">
+              <label for="rentCycle">Cycle</label>
+              <select id="rentCycle" name="cycle">
+                <option value="monthly">Monthly</option>
+                <option value="weekly">Weekly</option>
+                <option value="fortnightly">Fortnightly</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field"><label for="graceDays">Grace days</label><input id="graceDays" name="grace" type="number" min="0" max="60" value="5"></div>
+            <div class="field"><label for="lateFeePct">Late fee (%)</label><input id="lateFeePct" name="feePct" type="number" min="0" max="50" step="0.5" value="5"></div>
+          </div>
+          <button type="submit" class="primary">Bill matching units</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>Add charge</h2></div>
+        <form id="chargeForm" class="stack">
+          <div class="field"><label for="chargeUnit">Unit</label><select id="chargeUnit" name="unit" required></select></div>
+          <div class="form-row">
+            <div class="field"><label for="chargeWhat">Description</label><input id="chargeWhat" name="what" placeholder="Rent, water, parking" required></div>
+            <div class="field"><label for="chargeAmt">Amount</label><input id="chargeAmt" name="amt" type="number" min="0" step="any" required></div>
+          </div>
+          <div class="field"><label for="chargeDue">Due date</label><input id="chargeDue" name="due" type="date" required></div>
+          <button type="submit" class="primary">Add charge</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>Split utility bill</h2></div>
+        <form id="utilityForm" class="stack">
+          <div class="form-row">
+            <div class="field"><label for="utilWhat">Utility</label><input id="utilWhat" name="what" placeholder="Electricity, internet" required></div>
+            <div class="field"><label for="utilAmt">Total</label><input id="utilAmt" name="amt" type="number" min="0" step="any" required></div>
+          </div>
+          <div class="form-row">
+            <div class="field"><label for="utilDue">Due date</label><input id="utilDue" name="due" type="date" required></div>
+            <div class="field">
+              <label for="utilHow">Method</label>
+              <select id="utilHow" name="how">
+                <option value="equal">Equally per unit</option>
+                <option value="people">By occupants</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="primary">Split &amp; bill</button>
+        </form>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="card-head">
+        <h2 id="ledgerTitle">Ledger</h2>
+        <span class="badge badge-due" id="ledgerCount">0</span>
+      </div>
+      <input id="ledgerSearch" type="search" placeholder="Search unit, tenant, item, or ref…" style="margin-bottom:10px">
+      <div class="filter-bar" id="ledgerFilters">
+        <button type="button" class="chip active" data-filter="all">All</button>
+        <button type="button" class="chip" data-filter="overdue">Overdue</button>
+        <button type="button" class="chip" data-filter="due">Unpaid</button>
+        <button type="button" class="chip" data-filter="review">Review</button>
+        <button type="button" class="chip" data-filter="paid">Paid</button>
+      </div>
+      <div id="ledgerList" class="list"></div>
+    </section>
+  </div>
+
+  <!-- SPLIT -->
+  <div id="tab-split" class="tab-panel">
+    <section class="card">
+      <div class="card-head">
+        <h2>Receipt splitter</h2>
+        <button type="button" class="sm ghost" data-bill="clear">Clear</button>
+      </div>
+      <form id="receiptMetaForm" class="stack">
+        <div class="field"><label for="rbTitle">Place or occasion</label><input id="rbTitle" name="title" placeholder="Dinner at House of Lechon" required></div>
+        <div class="field"><label for="rbNames">People (comma-separated)</label><input id="rbNames" name="names" placeholder="Migs, Bea, Kat" required></div>
+        <div class="form-row">
+          <div class="field"><label for="rbSvc">Service / tip %</label><input id="rbSvc" name="svc" type="number" min="0" step="any" placeholder="0"></div>
+          <div class="field"><label for="rbTax">Tax added on top %</label><input id="rbTax" name="tax" type="number" min="0" step="any" placeholder="0"></div>
+        </div>
+        <div class="field"><label for="rbPay">Settlement handle</label><input id="rbPay" name="pay" placeholder="GCash, Maya, PayID, Wise…"></div>
+        <button type="submit" class="primary">Save details</button>
+      </form>
+      <div class="divider"></div>
+      <form id="receiptItemsForm" class="stack">
+        <div class="field">
+          <label for="riLines">Items (one per line, price at end)</label>
+          <textarea id="riLines" name="lines" placeholder="Sisig 640&#10;Kare-kare 720" required></textarea>
+        </div>
+        <button type="submit">Add items</button>
+      </form>
+      <div id="billView" style="margin-top:12px"></div>
+      <textarea id="shareFallback" rows="3" readonly style="margin-top:10px;display:none" aria-label="Share message"></textarea>
+      <div class="divider"></div>
+      <div class="btn-row" style="justify-content:space-between">
+        <span style="font-size:13px;color:var(--muted)">Trip running balance</span>
+        <button type="button" class="sm" data-x="trip">Save receipt to trip</button>
+      </div>
+      <div id="tripView" style="margin-top:8px"></div>
+    </section>
+  </div>
+
+  <!-- REPAIRS -->
+  <div id="tab-repairs" class="tab-panel">
+    <section class="card">
+      <div class="card-head"><h2>Repairs</h2></div>
+      <form id="repairForm" class="stack">
+        <div class="form-row">
+          <div class="field"><label for="fixWhere">Unit or area</label><input id="fixWhere" name="where" placeholder="Apt 2A kitchen" required></div>
+          <div class="field">
+            <label for="fixPri">Priority</label>
+            <select id="fixPri" name="pri"><option>Normal</option><option>Urgent</option></select>
+          </div>
+        </div>
+        <div class="field"><label for="fixWhat">Issue</label><input id="fixWhat" name="what" placeholder="Leaking sink trap" required></div>
+        <button type="submit" class="primary">Report repair</button>
+      </form>
+      <div id="repairList" class="list" style="margin-top:12px"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Notices</h2></div>
+      <form id="noticeForm" class="stack">
+        <div class="field"><label for="noteText">Notice</label><textarea id="noteText" name="text" placeholder="Water off Friday 9 AM – 12 PM" required></textarea></div>
+        <button type="submit" class="primary">Post notice</button>
+      </form>
+      <div id="noticeList" class="list" style="margin-top:12px"></div>
+    </section>
+  </div>
+
+  <!-- UNITS / PROFILE -->
+  <div id="tab-units" class="tab-panel">
+    <section class="card" id="tenantProfileCard" style="display:none">
+      <div class="card-head"><h2>Tenant account &amp; deposit</h2></div>
+      <div id="tenantProfileBody" class="sheet"></div>
+    </section>
+
+    <div id="landlordUnitsSection">
+      <section class="card">
+        <div class="card-head"><h2>Country payment rail &amp; QR</h2></div>
+        <p class="card-sub" id="railCountryHint">Configure default QR/handle for the selected country.</p>
+        <form id="railForm" class="stack">
+          <div class="form-row">
+            <div class="field"><label for="railMethod">Rail</label><select id="railMethod" name="method"></select></div>
+            <div class="field"><label for="railHandle">Account / handle</label><input id="railHandle" name="handle" placeholder="e.g. 0917-555-0199 or payid@bank"></div>
+          </div>
+          <div class="field"><label for="railPayload">QR payload / note</label><input id="railPayload" name="payload" placeholder="EMVCo string or payment note"></div>
+          <div class="btn-row">
+            <label class="file-btn">Upload QR image<input id="railQrFile" type="file" accept="image/*"></label>
+            <button type="button" class="sm ghost" id="clearRailQrBtn">Clear image</button>
+            <button type="submit" class="sm primary">Save rail</button>
+          </div>
+        </form>
+        <div id="railQrPreview"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>Add unit</h2></div>
+        <form id="unitForm" class="stack">
+          <div class="form-row">
+            <div class="field"><label for="uName">Unit</label><input id="uName" name="name" placeholder="Apt 4B" required></div>
+            <div class="field"><label for="uTenant">Tenant (blank if vacant)</label><input id="uTenant" name="tenant" placeholder="Maya Santos"></div>
+          </div>
+          <div class="form-row">
+            <div class="field"><label for="uRent">Rent</label><input id="uRent" name="rent" type="number" min="0" step="any" required></div>
+            <div class="field"><label for="uDeposit">Security deposit</label><input id="uDeposit" name="deposit" type="number" min="0" step="any" placeholder="0"></div>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="uCycle">Cycle</label>
+              <select id="uCycle" name="cycle">
+                <option value="monthly">Monthly</option>
+                <option value="weekly">Weekly</option>
+                <option value="fortnightly">Fortnightly</option>
+              </select>
+            </div>
+            <div class="field"><label for="uPeople">Occupants</label><input id="uPeople" name="people" type="number" min="1" value="1" required></div>
+          </div>
+          <button type="submit" class="primary">Add unit</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>Units &amp; overrides</h2><span class="badge badge-due" id="unitCount">0</span></div>
+        <div id="unitList" class="list"></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="card-head"><h2>Theme</h2></div>
+      <div class="segmented" id="themeSeg">
+        <button type="button" data-theme-opt="light">Light</button>
+        <button type="button" data-theme-opt="dark">Dark</button>
+        <button type="button" data-theme-opt="system">System</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Data &amp; backup</h2></div>
+      <div class="btn-row">
+        <button type="button" id="csvBtn">Export CSV</button>
+        <button type="button" id="backupBtn">Download JSON</button>
+        <label class="file-btn">Restore JSON<input id="restoreFile" type="file" accept=".json"></label>
+      </div>
+      <div class="divider"></div>
+      <div class="btn-row">
+        <button type="button" class="sm" id="sampleBtn">Load sample data</button>
+        <button type="button" class="sm danger" id="signOutMoreBtn">Sign out</button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- Edit Unit + QR Override Modal -->
+<div id="unitModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="unitModalTitle">
+  <div class="modal-card">
+    <div class="card-head">
+      <h2 id="unitModalTitle">Edit unit &amp; QR override</h2>
+      <button type="button" class="sm ghost" id="closeUnitModal">Close</button>
+    </div>
+    <form id="unitEditForm" class="stack">
+      <input type="hidden" name="id">
+      <div class="form-row">
+        <div class="field"><label>Unit</label><input name="name" required></div>
+        <div class="field"><label>Tenant</label><input name="tenant"></div>
+      </div>
+      <div class="form-row">
+        <div class="field"><label>Rent</label><input name="rent" type="number" min="0" step="any" required></div>
+        <div class="field"><label>Security deposit</label><input name="deposit" type="number" min="0" step="any"></div>
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label>Cycle</label>
+          <select name="cycle">
+            <option value="monthly">Monthly</option>
+            <option value="weekly">Weekly</option>
+            <option value="fortnightly">Fortnightly</option>
+          </select>
+        </div>
+        <div class="field"><label>Occupants</label><input name="people" type="number" min="1" required></div>
+      </div>
+      <div class="divider"></div>
+      <div class="field"><label>Unit QR / handle override</label><input name="payHandle" placeholder="Optional handle for this unit"></div>
+      <div class="field"><label>Unit QR payload</label><input name="payPayload" placeholder="Optional QR string"></div>
+      <div class="btn-row">
+        <label class="file-btn">Upload unit QR<input id="unitQrFile" type="file" accept="image/*"></label>
+        <button type="button" class="sm ghost" id="clearUnitQrBtn">Clear QR</button>
+      </div>
+      <div id="unitQrPreview"></div>
+      <div class="btn-row" style="justify-content:flex-end;margin-top:8px">
+        <button type="button" id="cancelUnitModal">Cancel</button>
+        <button type="submit" class="primary">Save unit</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Payment & Mobile QR Scanner Modal -->
+<div id="payModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="payModalTitle">
+  <div class="modal-card">
+    <div class="card-head">
+      <h2 id="payModalTitle">Submit payment</h2>
+      <button type="button" class="sm ghost" id="closePayModal">Close</button>
+    </div>
+    <div id="payChargeSummary" class="sheet"></div>
+    <div id="payRailQr"></div>
+
+    <div class="divider"></div>
+    <div class="btn-row" style="margin-bottom:8px">
+      <button type="button" class="sm primary" id="startCamBtn">Scan QR camera</button>
+      <button type="button" class="sm" id="flipCamBtn" style="display:none">Flip camera</button>
+      <button type="button" class="sm" id="torchCamBtn" style="display:none">Torch</button>
+      <button type="button" class="sm ghost" id="stopCamBtn" style="display:none">Stop</button>
+      <label class="file-btn">Upload QR / photo<input id="scanPhotoInput" type="file" accept="image/*" capture="environment"></label>
+    </div>
+    <div id="camWrap" style="display:none;margin-bottom:10px">
+      <div class="cam-stage">
+        <video id="camVideo" playsinline muted></video>
+        <div class="cam-reticle" aria-hidden="true"></div>
+      </div>
+      <div id="camStatus" class="cam-status">Point camera at a QR code…</div>
+    </div>
+
+    <form id="paySubmitForm" class="stack">
+      <div class="form-row">
+        <div class="field"><label for="payMethodSel">Method</label><select id="payMethodSel" name="method"></select></div>
+        <div class="field"><label for="payAmtInput">Amount</label><input id="payAmtInput" name="amt" type="number" min="0" step="any" required></div>
+      </div>
+      <div class="form-row">
+        <div class="field"><label for="payRefInput">Reference / payload</label><input id="payRefInput" name="ref" placeholder="Txn ID or scanned code"></div>
+        <div class="field"><label for="payNoteInput">Proof note</label><input id="payNoteInput" name="note" placeholder="Optional note"></div>
+      </div>
+      <div id="proofPreviewWrap" style="display:none"></div>
+      <button type="submit" class="primary" id="paySubmitBtn">Send for review</button>
+    </form>
+  </div>
+</div>
+
+<!-- Receipt / Statement Modal -->
+<div id="receiptModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="receiptModalTitle">
+  <div class="modal-card">
+    <div class="card-head">
+      <h2 id="receiptModalTitle">Receipt</h2>
+      <button type="button" class="sm ghost" id="closeReceiptModal">Close</button>
+    </div>
+    <div id="receiptBody" class="sheet"></div>
+    <div class="btn-row" style="justify-content:flex-end;margin-top:12px">
+      <button type="button" class="sm" id="copyReceiptBtn">Copy text</button>
+      <button type="button" class="sm primary" id="doneReceiptBtn">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom Nav -->
+<nav id="bottomNav" class="bottom-nav" style="display:none" aria-label="Navigation">
+  <div class="nav-inner">
+    <button type="button" class="nav-btn active" data-go="home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg>
+      <span>Home</span>
+    </button>
+    <button type="button" class="nav-btn" data-go="rent">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+      <span id="navRent">Rent</span>
+    </button>
+    <button type="button" class="nav-btn" data-go="split">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3v18l3-2 2.5 2L12 19l2.5 2L17 19l3 2V3l-3 2-2.5-2L12 5 9.5 3 7 5 4 3Z"/></svg>
+      <span>Split</span>
+    </button>
+    <button type="button" class="nav-btn" data-go="repairs">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76Z"/></svg>
+      <span>Repairs</span>
+    </button>
+    <button type="button" class="nav-btn" data-go="units">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/></svg>
+      <span id="navUnits">Units</span>
+    </button>
+  </div>
+</nav>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  "use strict";
+
+  const COUNTRIES = {
+    US: ["United States", "USD", 2, "en-US", ["ACH", "Zelle", "Venmo", "Check", "Cash"], "en"],
+    AU: ["Australia", "AUD", 2, "en-AU", ["PayID", "Bank transfer", "BPAY", "Cash"], "en"],
+    GB: ["United Kingdom", "GBP", 2, "en-GB", ["Standing order", "Faster Payments", "Cash"], "en"],
+    JP: ["Japan", "JPY", 0, "ja-JP", ["Bank transfer", "Direct debit", "PayPay", "Cash"], "ja"],
+    KR: ["South Korea", "KRW", 0, "ko-KR", ["Bank transfer", "KakaoPay", "Toss", "Cash"], "ko"],
+    PH: ["Philippines", "PHP", 2, "en-PH", ["GCash", "Maya", "QR Ph", "Bank transfer", "Cash"], "fil"],
+    TH: ["Thailand", "THB", 2, "th-TH", ["PromptPay", "Bank transfer", "Cash"], "th"],
+    TW: ["Taiwan", "TWD", 0, "zh-TW", ["Bank transfer", "LINE Pay", "Cash"], "zh"]
+  };
+
+  const LANGS = {
+    en: ["English", (n, w, a, d) => `Hi ${n}, reminder that ${a} for ${w} is due on ${d}. Please share your reference once paid.`],
+    ja: ["日本語", (n, w, a, d) => `${n}様\n${w}（${a}）のお支払期日は${d}です。控えをお送りください。`],
+    ko: ["한국어", (n, w, a, d) => `${n}님, ${w} ${a} 납부 기한은 ${d}입니다. 영수증을 보내 주세요.`],
+    fil: ["Filipino", (n, w, a, d) => `Hi ${n}, paalala po na ang ${a} para sa ${w} ay due sa ${d}. Pakisend ang ref number.`],
+    th: ["ไทย", (n, w, a, d) => `เรียนคุณ${n} แจ้งเตือนค่า${w} ${a} ครบกำหนดวันที่ ${d} ครับ/ค่ะ`],
+    zh: ["繁體中文", (n, w, a, d) => `${n} 您好，提醒您 ${w} ${a} 繳款期限為 ${d}。`]
+  };
+
+  const STORAGE_KEY = "globalrent_v5";
+  const $ = s => document.querySelector(s);
+
+  let db = {
+    country: "PH",
+    theme: "system",
+    policy: { graceDays: 5, lateFeePct: 5 },
+    session: null,
+    users: [],
+    rails: {},
+    books: {}
+  };
+  let storageOk = true;
+  let ledgerFilter = "all";
+  let authRole = "landlord";
+  let authMode = "login";
+  let armedBtn = null;
+  let armedTimer = null;
+  let toastTimer = null;
+  let lastReceiptText = "";
+  let activePayChargeId = null;
+  let draftUnitQrData = "";
+  let draftProofData = "";
+
+  // Camera state
+  let camStream = null;
+  let camTrack = null;
+  let camFacing = "environment";
+  let camTorch = false;
+  let camRaf = 0;
+  let detector = null;
+
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      if (p && typeof p === "object") {
+        db = {
+          country: COUNTRIES[p.country] ? p.country : "PH",
+          theme: p.theme || "system",
+          policy: { graceDays: Math.max(0, Number(p.policy?.graceDays ?? 5) || 0), lateFeePct: Math.max(0, Number(p.policy?.lateFeePct ?? 5) || 0) },
+          session: p.session || null,
+          users: Array.isArray(p.users) ? p.users : [],
+          rails: p.rails && typeof p.rails === "object" ? p.rails : {},
+          books: p.books && typeof p.books === "object" ? p.books : {}
+        };
+      }
+    }
+  } catch {
+    storageOk = false;
+  }
+
+  const book = () => {
+    const b = (db.books[db.country] ??= { units: [], charges: [], fixes: [], notes: [], trip: [] });
+    b.units ??= []; b.charges ??= []; b.fixes ??= []; b.notes ??= []; b.trip ??= [];
+    return b;
+  };
+  const cur = () => COUNTRIES[db.country] || COUNTRIES.PH;
+  const scale = () => 10 ** cur()[2];
+  const minor = v => Math.round((Number(v) || 0) * scale());
+  const money = m => new Intl.NumberFormat(cur()[3], {
+    style: "currency", currency: cur()[1],
+    minimumFractionDigits: cur()[2], maximumFractionDigits: cur()[2]
+  }).format((m || 0) / scale());
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  const todayISO = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+  const shiftISO = d => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4 + d * 864e5).toISOString().slice(0, 10);
+  const daysBetween = (a, b) => Math.floor((Date.parse(a + "T00:00:00") - Date.parse(b + "T00:00:00")) / 864e5);
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const unitOf = c => book().units.find(u => u.id === c.unit) || { name: c.label || "Removed unit", tenant: "", deposit: 0 };
+  const remCents = c => Math.max(0, (c.cents || 0) - (c.paidCents || 0));
+  const isOverdue = c => c.status !== "paid" && remCents(c) > 0 && c.due < todayISO();
+  const pastGrace = c => isOverdue(c) && daysBetween(todayISO(), c.due) > (db.policy.graceDays || 0);
+  const isTenant = () => db.session?.role === "tenant";
+
+  function persist() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); }
+    catch { storageOk = false; }
+    $("#storageBanner").classList.toggle("show", !storageOk);
+  }
+
+  function toast(msg) {
+    const el = $("#toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
+  }
+
+  function arm(btn, label) {
+    if (armedBtn === btn) {
+      clearTimeout(armedTimer);
+      armedBtn = null;
+      return true;
+    }
+    if (armedBtn) armedBtn.textContent = armedBtn.dataset.orig || armedBtn.textContent;
+    armedBtn = btn;
+    btn.dataset.orig = btn.textContent;
+    btn.textContent = label;
+    clearTimeout(armedTimer);
+    armedTimer = setTimeout(() => {
+      if (armedBtn === btn) { btn.textContent = btn.dataset.orig; armedBtn = null; }
+    }, 3500);
+    return false;
+  }
+
+  function copyText(text, msg) {
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(text).then(() => toast(msg || "Copied"), () => fallbackCopy(text, msg));
+    } else {
+      fallbackCopy(text, msg);
+    }
+  }
+  function fallbackCopy(text, msg) {
+    const ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); toast(msg || "Copied"); } catch {}
+    document.body.removeChild(ta);
+  }
+
+  function shares(total, weights) {
+    const sum = weights.reduce((a, b) => a + b, 0);
+    if (!sum) return weights.map(() => 0);
+    const out = weights.map(w => Math.floor((total * w) / sum));
+    let left = total - out.reduce((a, b) => a + b, 0);
+    for (let i = 0; left > 0; i++, left--) out[i % out.length]++;
+    return out;
+  }
+
+  function applyTheme(t) {
+    db.theme = t;
+    if (t === "system") document.documentElement.removeAttribute("data-theme");
+    else document.documentElement.setAttribute("data-theme", t);
+    $("#authTheme").value = t;
+    document.querySelectorAll("[data-theme-opt]").forEach(b => b.classList.toggle("active", b.dataset.themeOpt === t));
+    persist();
+  }
+
+  // Deterministic QR matrix preview (visual fallback when no QR image is uploaded)
+  function qrMatrixSvg(text) {
+    const str = String(text || "GLOBALRENT");
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    const n = 21;
+    const isFinder = (r, c) => (r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7);
+    const finderOn = (r, c) => {
+      const br = r >= n - 7 ? r - (n - 7) : r;
+      const bc = c >= n - 7 ? c - (n - 7) : c;
+      if (br === 0 || br === 6 || bc === 0 || bc === 6) return true;
+      return br >= 2 && br <= 4 && bc >= 2 && bc <= 4;
+    };
+    const rects = [];
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        let on = false;
+        if (isFinder(r, c)) on = finderOn(r, c);
+        else {
+          const v = (h ^ Math.imul(r + 1, 73856093) ^ Math.imul(c + 1, 19349663)) >>> 0;
+          on = (v % 3) === 0;
+        }
+        if (on) rects.push(`<rect x="${c}" y="${r}" width="1" height="1"/>`);
+      }
+    }
+    return `<svg viewBox="0 0 ${n} ${n}" width="92" height="92" fill="#16181d" shape-rendering="crispEdges" aria-label="QR preview">${rects.join("")}</svg>`;
+  }
+
+  function effectiveRail(unit) {
+    const base = db.rails[db.country] || { method: cur()[4][0], handle: "", payload: "", qrData: "" };
+    const u = unit || {};
+    return {
+      method: base.method || cur()[4][0],
+      handle: u.payHandle || base.handle || "",
+      payload: u.payPayload || base.payload || "",
+      qrData: u.payQrData || base.qrData || ""
+    };
+  }
+
+  function renderQrCard(container, rail, label) {
+    const payload = rail.payload || rail.handle || `${cur()[1]} rail`;
+    const visual = rail.qrData
+      ? `<img src="${rail.qrData}" alt="Uploaded QR">`
+      : qrMatrixSvg(payload);
+    container.innerHTML = `
+      <div class="qr-card">
+        <div class="qr-box">${visual}</div>
+        <div>
+          <div style="font-weight:700;font-size:13.5px">${esc(label || rail.method)}</div>
+          <div class="row-sub">${rail.handle ? esc(rail.handle) : "No handle set yet"}</div>
+          <div class="row-sub" style="word-break:break-all">${esc(payload)}</div>
+        </div>
+      </div>`;
+  }
+
+  function readImageFile(file, maxSide, cb) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const scaleRatio = Math.min(1, maxSide / Math.max(img.width || 1, img.height || 1));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(img.width * scaleRatio));
+        canvas.height = Math.max(1, Math.round(img.height * scaleRatio));
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        cb(canvas.toDataURL("image/jpeg", 0.82));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // ===== Camera QR Scanner =====
+  function stopCamera() {
+    if (camRaf) { cancelAnimationFrame(camRaf); camRaf = 0; }
+    if (camStream) {
+      camStream.getTracks().forEach(t => t.stop());
+      camStream = null;
+    }
+    camTrack = null;
+    camTorch = false;
+    const video = $("#camVideo");
+    if (video) video.srcObject = null;
+    $("#camWrap").style.display = "none";
+    $("#flipCamBtn").style.display = "none";
+    $("#torchCamBtn").style.display = "none";
+    $("#stopCamBtn").style.display = "none";
+  }
+
+  function applyScannedPayload(raw) {
+    const text = String(raw || "").trim();
+    if (!text) return;
+    const amtMatch = text.match(/(?:amt|amount|val)=([0-9]+(?:\.[0-9]+)?)/i);
+    if (amtMatch && !Number.isNaN(Number(amtMatch[1]))) {
+      $("#payAmtInput").value = Number(amtMatch[1]).toFixed(cur()[2]);
+    }
+    const refMatch = text.match(/(?:ref|txn|id)[=:\s#-]*([A-Za-z0-9_-]{4,28})/i);
+    $("#payRefInput").value = (refMatch ? refMatch[1] : text).slice(0, 64);
+    toast("QR payload captured");
+  }
+
+  async function startCamera() {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      toast("Camera unavailable — use Upload QR / photo");
+      return;
+    }
+    stopCamera();
+    $("#camWrap").style.display = "block";
+    $("#stopCamBtn").style.display = "inline-flex";
+    $("#camStatus").textContent = "Requesting camera…";
+    try {
+      camStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: camFacing } },
+        audio: false
+      });
+      const video = $("#camVideo");
+      video.srcObject = camStream;
+      await video.play();
+      camTrack = camStream.getVideoTracks()[0] || null;
+      $("#flipCamBtn").style.display = "inline-flex";
+
+      const caps = camTrack?.getCapabilities ? camTrack.getCapabilities() : {};
+      if (caps.torch) $("#torchCamBtn").style.display = "inline-flex";
+
+      if ("BarcodeDetector" in window) {
+        try { detector = new BarcodeDetector({ formats: ["qr_code"] }); }
+        catch { detector = null; }
+      }
+      $("#camStatus").textContent = detector
+        ? "Scanning for QR code…"
+        : "Camera live. BarcodeDetector unsupported — snap a photo or enter ref.";
+
+      const tick = async () => {
+        if (!camStream || !detector) return;
+        try {
+          if (video.readyState >= 2) {
+            const codes = await detector.detect(video);
+            if (codes && codes.length && codes[0].rawValue) {
+              applyScannedPayload(codes[0].rawValue);
+              stopCamera();
+              return;
+            }
+          }
+        } catch {}
+        camRaf = requestAnimationFrame(tick);
+      };
+      if (detector) camRaf = requestAnimationFrame(tick);
+    } catch {
+      $("#camStatus").textContent = "Camera blocked or unavailable. Use Upload QR / photo.";
+    }
+  }
+
+  $("#startCamBtn").onclick = startCamera;
+  $("#stopCamBtn").onclick = stopCamera;
+  $("#flipCamBtn").onclick = () => { camFacing = camFacing === "environment" ? "user" : "environment"; startCamera(); };
+  $("#torchCamBtn").onclick = async () => {
+    if (!camTrack?.applyConstraints) return;
+    try {
+      camTorch = !camTorch;
+      await camTrack.applyConstraints({ advanced: [{ torch: camTorch }] });
+      $("#torchCamBtn").textContent = camTorch ? "Torch on" : "Torch";
+    } catch { toast("Torch unsupported"); }
+  };
+
+  $("#scanPhotoInput").onchange = e => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    readImageFile(file, 1024, async dataUrl => {
+      draftProofData = dataUrl;
+      $("#proofPreviewWrap").style.display = "block";
+      $("#proofPreviewWrap").innerHTML = `<div class="row-sub">Attached proof photo</div><img src="${dataUrl}" alt="Proof preview" style="max-height:140px;border-radius:8px;border:1px solid var(--border)">`;
+      if ("BarcodeDetector" in window) {
+        try {
+          const det = new BarcodeDetector({ formats: ["qr_code"] });
+          const img = new Image();
+          img.onload = async () => {
+            try {
+              const found = await det.detect(img);
+              if (found?.[0]?.rawValue) applyScannedPayload(found[0].rawValue);
+            } catch {}
+          };
+          img.src = dataUrl;
+        } catch {}
+      }
+      if (!$("#payRefInput").value) {
+        $("#payRefInput").value = file.name.replace(/\.[^.]+$/, "").slice(0, 32);
+      }
+      toast("Photo attached");
+    });
+    e.target.value = "";
+  };
+
+  // ===== Sample Data =====
+  function loadSampleData(force = false) {
+    const k = book();
+    if (!force && (k.units.length || k.charges.length)) return;
+    const s = scale();
+    const big = db.country === "JP" || db.country === "KR";
+    const u1 = uid(), u2 = uid(), u3 = uid();
+    const r1 = (big ? 92000 : 18000) * s;
+    const r2 = (big ? 78000 : 14500) * s;
+    const r3 = (big ? 64000 : 11500) * s;
+    k.units = [
+      { id: u1, name: "Apt 2A", tenant: "Maya Santos", rent: r1, deposit: r1 * 2, cycle: "monthly", people: 2, payHandle: "", payPayload: "", payQrData: "" },
+      { id: u2, name: "Apt 3B", tenant: "Marco Reyes", rent: r2, deposit: r2 * 2, cycle: "monthly", people: 1, payHandle: "", payPayload: "", payQrData: "" },
+      { id: u3, name: "Studio C", tenant: "", rent: r3, deposit: r3, cycle: "monthly", people: 1, payHandle: "", payPayload: "", payQrData: "" }
+    ];
+    k.charges = [
+      { id: uid(), unit: u1, what: "Rent", cents: r1, paidCents: Math.round(r1 * 0.5), due: shiftISO(-12), kind: "rent", status: "due", method: cur()[4][0], ref: "HALF-01" },
+      { id: uid(), unit: u2, what: "Rent", cents: r2, paidCents: 0, pendingCents: r2, due: shiftISO(4), kind: "rent", status: "review", method: cur()[4][0], ref: "904211" },
+      { id: uid(), unit: u1, what: "Water", cents: Math.round(r1 * 0.08), paidCents: Math.round(r1 * 0.08), due: shiftISO(-20), kind: "utility", status: "paid", method: cur()[4][0], ref: "331088", paidAt: shiftISO(-18) }
+    ];
+    k.fixes = [
+      { id: uid(), where: "Apt 2A kitchen", what: "Slow drain", pri: "Normal", state: "Open" },
+      { id: uid(), where: "Apt 3B bath", what: "Heater switch flicker", pri: "Urgent", state: "In progress" }
+    ];
+    k.notes = [
+      { id: uid(), text: "Water tank cleaning on Saturday 9 AM – 12 PM.", date: todayISO() }
+    ];
+    if (!db.rails[db.country]) {
+      db.rails[db.country] = { method: cur()[4][0], handle: "globalrent-vault", payload: `000201010211${db.country}RENT`, qrData: "" };
+    }
+  }
+
+  // ===== Auth =====
+  function showAuthError(msg) {
+    const el = $("#authError");
+    el.textContent = msg;
+    el.classList.toggle("show", Boolean(msg));
+  }
+
+  function setAuthRole(role) {
+    authRole = role;
+    $("#roleSwitch").dataset.role = role;
+    $("#roleSwitch").querySelectorAll("button").forEach(b => {
+      const on = b.dataset.role === role;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-selected", String(on));
+    });
+    $("#signupUnitRow").style.display = role === "tenant" ? "flex" : "none";
+    showAuthError("");
+  }
+
+  function setAuthMode(mode) {
+    authMode = mode;
+    document.querySelectorAll("[data-auth-mode]").forEach(b => b.classList.toggle("active", b.dataset.authMode === mode));
+    $("#loginForm").style.display = mode === "login" ? "grid" : "none";
+    $("#signupForm").style.display = mode === "signup" ? "grid" : "none";
+    showAuthError("");
+  }
+
+  function enterSession(session) {
+    db.session = session;
+    persist();
+    syncApp();
+  }
+
+  function signOut() {
+    stopCamera();
+    db.session = null;
+    persist();
+    syncApp();
+    toast("Signed out");
+  }
+
+  function syncApp() {
+    const signed = Boolean(db.session);
+    $("#authWrap").style.display = signed ? "none" : "flex";
+    $("#appShell").classList.toggle("active", signed);
+    $("#bottomNav").style.display = signed ? "block" : "none";
+    if (!signed) return;
+
+    const tenant = isTenant();
+    $("#headerTitle").innerHTML = `${esc(db.session.name)} <span class="role-tag">${db.session.guest ? "Guest" : (tenant ? "Tenant" : "Landlord")}</span>`;
+    $("#country").value = db.country;
+    $("#lang").value = cur()[5];
+    $("#graceDays").value = db.policy.graceDays ?? 5;
+    $("#lateFeePct").value = db.policy.lateFeePct ?? 5;
+    $("#navRent").textContent = tenant ? "Pay" : "Rent";
+    $("#navUnits").textContent = tenant ? "Profile" : "Units";
+    $("#ledgerTitle").textContent = tenant ? "My charges" : "Ledger";
+
+    $("#landlordQueueCard").style.display = tenant ? "none" : "block";
+    $("#tenantLeaseCard").style.display = tenant ? "block" : "none";
+    $("#tenantNoticesCard").style.display = tenant ? "block" : "none";
+    $("#assistantCard").style.display = tenant ? "none" : "block";
+    $("#landlordBillingTools").style.display = tenant ? "none" : "block";
+    $("#tenantProfileCard").style.display = tenant ? "block" : "none";
+    $("#landlordUnitsSection").style.display = tenant ? "none" : "block";
+
+    render();
+  }
+
+  function switchTab(name) {
+    stopCamera();
+    document.querySelectorAll(".tab-panel").forEach(p => {
+      const on = p.id === "tab-" + name;
+      p.classList.toggle("on", on);
+      if (on) { p.classList.remove("panel-fade"); void p.offsetWidth; p.classList.add("panel-fade"); }
+    });
+    document.querySelectorAll("[data-go]").forEach(b => b.classList.toggle("active", b.dataset.go === name));
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+
+  function tenantUnits() {
+    const k = book();
+    if (!isTenant()) return k.units;
+    const code = (db.session.unitCode || "").trim().toLowerCase();
+    const name = (db.session.name || "").trim().toLowerCase();
+    const hit = k.units.filter(u =>
+      (code && u.name.toLowerCase().includes(code)) ||
+      (name && u.tenant && u.tenant.toLowerCase().includes(name))
+    );
+    return hit.length ? hit : k.units.slice(0, 1);
+  }
+
+  function tenantCharges() {
+    const k = book();
+    if (!isTenant()) return k.charges;
+    const ids = new Set(tenantUnits().map(u => u.id));
+    const hit = k.charges.filter(c => ids.has(c.unit));
+    return hit.length ? hit : k.charges;
+  }
+
+  function render() {
+    persist();
+    const k = book();
+    const charges = tenantCharges();
+    const paidC = charges.reduce((s, c) => s + (c.status === "paid" ? c.cents : (c.paidCents || 0)), 0);
+    const revC = charges.filter(c => c.status === "review").reduce((s, c) => s + (c.pendingCents || remCents(c)), 0);
+    const dueC = charges.filter(c => c.status !== "paid").reduce((s, c) => s + remCents(c), 0);
+    const overC = charges.filter(isOverdue).reduce((s, c) => s + remCents(c), 0);
+
+    const kpis = isTenant()
+      ? [["Paid", "paid", paidC, ""], ["In review", "review", revC, revC ? "review" : ""], ["Balance", "due", dueC, ""], ["Overdue", "overdue", overC, overC ? "overdue" : ""]]
+      : [["Collected", "paid", paidC, ""], ["To review", "review", revC, revC ? "review" : ""], ["Unpaid", "due", dueC, ""], ["Overdue", "overdue", overC, overC ? "overdue" : ""]];
+
+    $("#kpiGrid").innerHTML = kpis.map(([lbl, dot, val, cls]) => `
+      <div class="kpi ${cls}">
+        <div class="kpi-label"><span class="dot ${dot}"></span>${lbl}</div>
+        <div class="kpi-val">${money(val)}</div>
+      </div>`).join("");
+
+    $("#quickSampleBtn").style.display = (!k.units.length && !k.charges.length) ? "inline-flex" : "none";
+
+    // Tenant Lease & QR
+    if (isTenant()) {
+      const u = tenantUnits()[0];
+      $("#tenantLeaseBody").innerHTML = u
+        ? `<div><b>${esc(u.name)}</b> · ${esc(u.tenant || db.session.name)}</div><dl><dt>Rent</dt><dd class="num">${money(u.rent)} / ${esc(u.cycle)}</dd><dt>Deposit</dt><dd class="num">${money(u.deposit || 0)}</dd><dt>Grace</dt><dd class="num">${db.policy.graceDays}d · ${db.policy.lateFeePct}%</dd></dl>`
+        : `<div class="empty">No unit linked.</div>`;
+      renderQrCard($("#tenantRailQr"), effectiveRail(u), u ? `${u.name} payment rail` : "Payment rail");
+    }
+
+    // Landlord Queue
+    const overList = k.charges.filter(isOverdue);
+    const revList = k.charges.filter(c => c.status === "review");
+    const openFixes = k.fixes.filter(f => f.state !== "Done").length;
+    const depSum = k.units.reduce((s, u) => s + (u.deposit || 0), 0);
+
+    $("#queueList").innerHTML = [
+      ...overList.map(c => {
+        const u = unitOf(c);
+        return `<div class="row-item"><div class="row-top"><div class="row-main"><div class="row-title">${esc(u.tenant || u.name)} <span class="badge badge-overdue">Overdue</span></div><div class="row-sub num">${esc(c.what)} · due ${esc(c.due)}${pastGrace(c) ? " · past grace" : ""}</div></div><div class="row-amt">${money(remCents(c))}</div></div><div class="row-actions"><button type="button" class="sm" data-act="remind" data-id="${esc(c.id)}">Reminder</button><button type="button" class="sm primary" data-act="approve" data-id="${esc(c.id)}">Approve full</button></div></div>`;
+      }),
+      ...revList.map(c => {
+        const u = unitOf(c);
+        return `<div class="row-item"><div class="row-top"><div class="row-main"><div class="row-title">${esc(u.tenant || u.name)} <span class="badge badge-review">Review</span></div><div class="row-sub">${esc(c.what)} · ${esc(c.method || "")}${c.ref ? " #" + esc(c.ref) : ""}</div></div><div class="row-amt">${money(c.pendingCents || remCents(c))}</div></div><div class="row-actions"><button type="button" class="sm primary" data-act="approve" data-id="${esc(c.id)}">Approve</button><button type="button" class="sm" data-act="return" data-id="${esc(c.id)}">Return</button></div></div>`;
+      }),
+      `<div class="row-item"><div class="row-top"><div class="row-main"><div class="row-title">${openFixes} open repair(s)</div><div class="row-sub num">Deposits: ${money(depSum)} · ${k.units.length} unit(s)</div></div><button type="button" class="sm ghost" data-go="repairs">Open</button></div></div>`
+    ].join("");
+
+    $("#tenantNoticesList").innerHTML = k.notes.length
+      ? k.notes.map(n => `<div class="row-item"><div class="row-title" style="font-weight:500">${esc(n.text)}</div><div class="row-sub num">${esc(n.date)}</div></div>`).join("")
+      : `<div class="empty">No notices yet.</div>`;
+
+    if (isTenant() && db.session) {
+      const u = tenantUnits()[0];
+      $("#tenantProfileBody").innerHTML = `<div><b>${esc(db.session.name)}</b> (${esc(db.session.identifier || "guest")})</div><dl><dt>Unit</dt><dd>${u ? esc(u.name) : "Unlinked"}</dd><dt>Deposit</dt><dd class="num">${money(u?.deposit || 0)}</dd><dt>Country</dt><dd>${esc(cur()[0])}</dd></dl>`;
+    }
+
+    // Rail form
+    const r = db.rails[db.country] || { method: cur()[4][0], handle: "", payload: "", qrData: "" };
+    $("#railCountryHint").textContent = `Default QR & handle for ${cur()[0]} (${cur()[1]}).`;
+    $("#railMethod").innerHTML = cur()[4].map(m => `<option ${r.method === m ? "selected" : ""}>${esc(m)}</option>`).join("");
+    $("#railHandle").value = r.handle || "";
+    $("#railPayload").value = r.payload || "";
+    renderQrCard($("#railQrPreview"), r, `${cur()[1]} default rail`);
+
+    // Charge unit select
+    $("#chargeUnit").innerHTML = k.units.length
+      ? k.units.map(u => `<option value="${esc(u.id)}">${esc(u.name)}${u.tenant ? " · " + esc(u.tenant) : " (vacant)"}</option>`).join("")
+      : `<option value="">Add a unit first</option>`;
+
+    renderLedger();
+
+    // Units list
+    $("#unitCount").textContent = k.units.length;
+    $("#unitList").innerHTML = k.units.length
+      ? k.units.map(u => `
+          <div class="row-item">
+            <div class="row-top">
+              <div class="row-main">
+                <div class="row-title">${esc(u.name)} ${u.tenant ? "· " + esc(u.tenant) : '<span class="badge badge-due">Vacant</span>'}</div>
+                <div class="row-sub num">${money(u.rent)} / ${esc(u.cycle)} · Dep ${money(u.deposit || 0)} · ${Number(u.people) || 1} ppl${u.payHandle ? " · " + esc(u.payHandle) : ""}</div>
+              </div>
+            </div>
+            <div class="row-actions">
+              <button type="button" class="sm" data-act="editu" data-id="${esc(u.id)}">Edit &amp; QR</button>
+              <button type="button" class="sm danger" data-act="delu" data-id="${esc(u.id)}">Remove</button>
+            </div>
+          </div>`).join("")
+      : `<div class="empty">No units yet.</div>`;
+
+    // Repairs
+    $("#repairList").innerHTML = k.fixes.length
+      ? k.fixes.map(f => {
+          const priCls = f.pri === "Urgent" ? "badge-overdue" : "badge-due";
+          const stCls = f.state === "Done" ? "badge-paid" : f.state === "In progress" ? "badge-review" : "badge-due";
+          const act = isTenant() ? "" : (f.state === "Done"
+            ? `<button type="button" class="sm danger" data-x="fixdel" data-id="${esc(f.id)}">Clear</button>`
+            : `<button type="button" class="sm primary" data-x="fixnext" data-id="${esc(f.id)}">${f.state === "Open" ? "Start" : "Done"}</button>`);
+          return `<div class="row-item"><div class="row-top"><div class="row-main"><div class="row-title">${esc(f.what)}</div><div class="row-sub">${esc(f.where)} · <span class="badge ${priCls}">${esc(f.pri)}</span> <span class="badge ${stCls}">${esc(f.state)}</span></div></div></div>${act ? `<div class="row-actions">${act}</div>` : ""}</div>`;
+        }).join("")
+      : `<div class="empty">No repairs.</div>`;
+
+    // Notices
+    $("#noticeList").innerHTML = k.notes.length
+      ? k.notes.map(n => `
+          <div class="row-item">
+            <div class="row-top"><div class="row-main"><div class="row-title" style="font-weight:500">${esc(n.text)}</div><div class="row-sub num">${esc(n.date)}</div></div></div>
+            <div class="row-actions">
+              <button type="button" class="sm" data-x="notecopy" data-id="${esc(n.id)}">Copy</button>
+              ${isTenant() ? "" : `<button type="button" class="sm danger" data-x="notedel" data-id="${esc(n.id)}">Delete</button>`}
+            </div>
+          </div>`).join("")
+      : `<div class="empty">No notices.</div>`;
+
+    renderBill();
+    renderTrip();
+  }
+
+  function renderLedger() {
+    const q = ($("#ledgerSearch").value || "").trim().toLowerCase();
+    const list = [...tenantCharges()]
+      .sort((a, b) => (a.status === "paid") - (b.status === "paid") || a.due.localeCompare(b.due))
+      .filter(c => {
+        if (ledgerFilter === "overdue" && !isOverdue(c)) return false;
+        if (ledgerFilter === "due" && c.status !== "due") return false;
+        if (ledgerFilter === "review" && c.status !== "review") return false;
+        if (ledgerFilter === "paid" && c.status !== "paid") return false;
+        if (q) {
+          const u = unitOf(c);
+          if (!`${u.name} ${u.tenant} ${c.what} ${c.method || ""} ${c.ref || ""}`.toLowerCase().includes(q)) return false;
+        }
+        return true;
+      });
+
+    $("#ledgerCount").textContent = list.length;
+    if (!list.length) {
+      $("#ledgerList").innerHTML = `<div class="empty">No charges match.</div>`;
+      return;
+    }
+
+    const tenant = isTenant();
+    $("#ledgerList").innerHTML = list.map(c => {
+      const u = unitOf(c);
+      const paid = c.paidCents || 0;
+      const rem = remCents(c);
+      const pct = c.cents ? Math.min(100, Math.round((paid / c.cents) * 100)) : 0;
+      const badge = isOverdue(c) ? `<span class="badge badge-overdue">Overdue</span>`
+        : c.status === "review" ? `<span class="badge badge-review">${tenant ? "Submitted" : "Review"}</span>`
+        : c.status === "paid" ? `<span class="badge badge-paid">Paid</span>`
+        : paid > 0 ? `<span class="badge badge-review">Partial</span>`
+        : `<span class="badge badge-due">Unpaid</span>`;
+
+      const actions = c.status !== "paid"
+        ? `<div class="row-actions">
+             <button type="button" class="sm primary" data-act="openpay" data-id="${esc(c.id)}">${tenant ? "Pay / Scan QR" : "Record / QR"}</button>
+             <button type="button" class="sm" data-act="receipt" data-id="${esc(c.id)}">Statement</button>
+             ${tenant ? "" : `<button type="button" class="sm" data-act="remind" data-id="${esc(c.id)}">Reminder</button><button type="button" class="sm danger" data-act="delc" data-id="${esc(c.id)}">Delete</button>`}
+           </div>`
+        : `<div class="row-actions">
+             <button type="button" class="sm" data-act="receipt" data-id="${esc(c.id)}">Receipt</button>
+             ${tenant ? "" : `<button type="button" class="sm" data-act="return" data-id="${esc(c.id)}">Reopen</button><button type="button" class="sm danger" data-act="delc" data-id="${esc(c.id)}">Delete</button>`}
+           </div>`;
+
+      return `
+        <div class="row-item">
+          <div class="row-top">
+            <div class="row-main">
+              <div class="row-title">${esc(u.name)}${u.tenant ? " · " + esc(u.tenant) : ""} ${badge}</div>
+              <div class="row-sub num">${esc(c.what)} · due ${esc(c.due)} · ${money(paid)} / ${money(c.cents)}${c.ref ? " · #" + esc(c.ref) : ""}</div>
+              <div class="meter"><i style="width:${pct}%"></i></div>
+            </div>
+            <div class="row-amt">${money(rem)}</div>
+          </div>
+          ${actions}
+        </div>`;
+    }).join("");
+  }
+
+  // ===== Receipt Splitter & Trip =====
+  const getBill = () => (book().bill ??= { title: "", names: [], svc: 0, tax: 0, pay: "", items: [], paid: [], senior: [] });
+  function calcBill() {
+    const b = getBill();
+    const ph = db.country === "PH";
+    const base = b.names.map(n => b.items.reduce((s, it) => s + (it.who.includes(n) ? it.c / it.who.length : 0), 0));
+    const raw = base.map((x, i) => x * ((ph && b.senior.includes(b.names[i]) ? 0.8 / 1.12 : 1) + (b.svc + b.tax) / 100));
+    const sum = raw.reduce((a, v) => a + v, 0);
+    return { sum: Math.round(sum), each: sum ? shares(Math.round(sum), raw) : raw.map(() => 0) };
+  }
+
+  function renderBill() {
+    const b = getBill();
+    const f = $("#receiptMetaForm").elements;
+    f.title.value = b.title || ""; f.names.value = b.names.join(", ");
+    f.svc.value = b.svc || ""; f.tax.value = b.tax || ""; f.pay.value = b.pay || "";
+    if (!b.items.length) { $("#billView").innerHTML = `<div class="empty">No items added yet.</div>`; return; }
+    const chip = (act, i, n, on, label) => `<button type="button" class="chip" data-bill="${act}" data-i="${i}" data-n="${esc(n)}" aria-pressed="${on}">${esc(label || n)}</button>`;
+    const itemsHtml = b.items.map((it, i) => `
+      <div class="row-item">
+        <div class="row-top"><div class="row-main"><div class="row-title">${esc(it.n)}</div></div><div class="row-amt">${money(it.c)}</div></div>
+        <div class="row-actions">${b.names.map(n => chip("who", i, n, it.who.includes(n))).join("")}${b.names.length ? chip("all", i, "", false, "Everyone") : ""}<button type="button" class="sm ghost danger" data-bill="drop" data-i="${i}">Remove</button></div>
+      </div>`).join("");
+    const unassigned = b.items.filter(i => !i.who.length).length;
+    const { sum, each } = calcBill();
+    const summaryHtml = unassigned
+      ? `<p style="color:var(--danger);font-size:13px">Assign ${unassigned} item(s) to continue.</p>`
+      : b.names.length
+        ? `<div class="summary-strip"><span>Total</span><b>${money(sum)}</b></div><div class="list">${b.names.map((n, k) => {
+            const paid = b.paid.includes(n);
+            return `<div class="row-item"><div class="row-top"><div class="row-title">${esc(n)} ${paid ? '<span class="badge badge-paid">Paid</span>' : ""}</div><div class="row-amt">${money(each[k])}</div></div><div class="row-actions">${db.country === "PH" ? chip("senior", k, n, b.senior.includes(n), "Senior/PWD") : ""}<button type="button" class="sm" data-bill="copy" data-i="${k}" data-n="${esc(n)}">Copy</button><button type="button" class="sm ${paid ? "" : "primary"}" data-bill="paid" data-n="${esc(n)}">${paid ? "Undo" : "Mark paid"}</button></div></div>`;
+          }).join("")}</div>`
+        : "";
+    $("#billView").innerHTML = `<div class="list">${itemsHtml}</div>${summaryHtml}`;
+  }
+
+  function renderTrip() {
+    const trip = book().trip;
+    if (!trip.length) { $("#tripView").innerHTML = `<div class="empty" style="padding:6px 0">No trip receipts saved.</div>`; return; }
+    const totals = {};
+    trip.forEach(r => r.owe.forEach(([n, v]) => { totals[n] = (totals[n] || 0) + v; }));
+    const entries = Object.entries(totals);
+    const avg = Math.round(entries.reduce((s, [, v]) => s + v, 0) / Math.max(1, entries.length));
+    const debtors = entries.filter(([, v]) => v < avg).map(([n, v]) => [n, avg - v]);
+    const creditors = entries.filter(([, v]) => v > avg).map(([n, v]) => [n, v - avg]);
+    const moves = [];
+    let di = 0, ci = 0;
+    while (di < debtors.length && ci < creditors.length) {
+      const m = Math.min(debtors[di][1], creditors[ci][1]);
+      if (m > 0) moves.push(`${debtors[di][0]} → ${creditors[ci][0]}: ${money(m)}`);
+      debtors[di][1] -= m; creditors[ci][1] -= m;
+      if (debtors[di][1] <= 0) di++;
+      if (creditors[ci][1] <= 0) ci++;
+    }
+    $("#tripView").innerHTML = `
+      <div class="list">${entries.map(([n, v]) => `<div class="row-item"><div class="row-top"><div class="row-title">${esc(n)}</div><div class="row-amt">${money(v)}</div></div></div>`).join("")}</div>
+      ${moves.length ? `<div class="output-box">Settle up:\n${moves.map(esc).join("\n")}</div>` : ""}
+      <div class="btn-row" style="justify-content:space-between;margin-top:8px"><span style="font-size:12.5px;color:var(--muted)">${trip.length} receipt(s)</span><button type="button" class="sm danger" data-x="tripclear">End trip</button></div>`;
+  }
+
+  // ===== Modals =====
+  function openUnitModal(id) {
+    const u = book().units.find(x => x.id === id);
+    if (!u) return;
+    const f = $("#unitEditForm").elements;
+    f.id.value = u.id; f.name.value = u.name; f.tenant.value = u.tenant || "";
+    f.rent.value = (u.rent / scale()).toFixed(cur()[2]);
+    f.deposit.value = ((u.deposit || 0) / scale()).toFixed(cur()[2]);
+    f.cycle.value = u.cycle; f.people.value = u.people || 1;
+    f.payHandle.value = u.payHandle || ""; f.payPayload.value = u.payPayload || "";
+    draftUnitQrData = u.payQrData || "";
+    renderQrCard($("#unitQrPreview"), { method: u.name, handle: u.payHandle || "", payload: u.payPayload || "", qrData: draftUnitQrData }, `${u.name} QR`);
+    $("#unitModal").classList.add("open");
+  }
+  const closeUnitModal = () => $("#unitModal").classList.remove("open");
+  $("#closeUnitModal").onclick = closeUnitModal; $("#cancelUnitModal").onclick = closeUnitModal;
+  $("#unitModal").addEventListener("click", e => { if (e.target === $("#unitModal")) closeUnitModal(); });
+  $("#unitQrFile").onchange = e => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    readImageFile(file, 512, url => {
+      draftUnitQrData = url;
+      renderQrCard($("#unitQrPreview"), { method: "Unit QR", handle: $("#unitEditForm").elements.payHandle.value, payload: $("#unitEditForm").elements.payPayload.value, qrData: draftUnitQrData }, "Unit QR");
+    });
+    e.target.value = "";
+  };
+  $("#clearUnitQrBtn").onclick = () => {
+    draftUnitQrData = "";
+    renderQrCard($("#unitQrPreview"), { method: "Unit QR", handle: $("#unitEditForm").elements.payHandle.value, payload: $("#unitEditForm").elements.payPayload.value, qrData: "" }, "Unit QR");
+  };
+  $("#unitEditForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(e.target));
+    const u = book().units.find(x => x.id === d.id);
+    if (!u) return;
+    u.name = d.name.trim(); u.tenant = (d.tenant || "").trim();
+    u.rent = minor(d.rent); u.deposit = minor(d.deposit);
+    u.cycle = d.cycle; u.people = Math.max(1, Number(d.people) || 1);
+    u.payHandle = (d.payHandle || "").trim(); u.payPayload = (d.payPayload || "").trim();
+    u.payQrData = draftUnitQrData;
+    closeUnitModal(); render(); toast("Unit saved");
+  });
+
+  function openPayModal(chargeId) {
+    const c = book().charges.find(x => x.id === chargeId);
+    if (!c) return;
+    activePayChargeId = chargeId;
+    draftProofData = "";
+    $("#proofPreviewWrap").style.display = "none";
+    const u = unitOf(c);
+    const rem = remCents(c);
+    $("#payChargeSummary").innerHTML = `<div><b>${esc(u.name)}${u.tenant ? " · " + esc(u.tenant) : ""}</b> · ${esc(c.what)}</div><dl><dt>Due date</dt><dd class="num">${esc(c.due)}</dd><dt>Remaining</dt><dd class="num">${money(rem)}</dd></dl>`;
+    const rail = effectiveRail(u);
+    renderQrCard($("#payRailQr"), rail, `${rail.method} rail`);
+    $("#payMethodSel").innerHTML = cur()[4].map(m => `<option ${rail.method === m ? "selected" : ""}>${esc(m)}</option>`).join("");
+    $("#payAmtInput").value = (rem / scale()).toFixed(cur()[2]);
+    $("#payRefInput").value = c.ref || "";
+    $("#payNoteInput").value = c.proofNote || "";
+    $("#paySubmitBtn").textContent = isTenant() ? "Send for review" : "Record payment";
+    $("#payModal").classList.add("open");
+  }
+  function closePayModal() {
+    stopCamera();
+    activePayChargeId = null;
+    $("#payModal").classList.remove("open");
+  }
+  $("#closePayModal").onclick = closePayModal;
+  $("#payModal").addEventListener("click", e => { if (e.target === $("#payModal")) closePayModal(); });
+
+  $("#paySubmitForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const c = book().charges.find(x => x.id === activePayChargeId);
+    if (!c) return;
+    const d = Object.fromEntries(new FormData(e.target));
+    const amt = Math.max(0, Math.min(remCents(c), minor(d.amt) || remCents(c)));
+    c.method = d.method;
+    c.ref = (d.ref || "").trim();
+    c.proofNote = (d.note || "").trim();
+    if (draftProofData) c.proofImage = draftProofData;
+    if (isTenant()) {
+      c.pendingCents = amt;
+      c.status = "review";
+      toast("Submitted for review");
+    } else {
+      c.paidCents = (c.paidCents || 0) + amt;
+      c.pendingCents = 0;
+      c.status = remCents(c) === 0 ? "paid" : "due";
+      if (c.status === "paid") c.paidAt = todayISO();
+      toast(c.status === "paid" ? "Settled in full" : `Recorded ${money(amt)}`);
+    }
+    closePayModal(); render();
+  });
+
+  function openReceipt(c) {
+    const u = unitOf(c);
+    const paid = c.paidCents || 0;
+    const rem = remCents(c);
+    lastReceiptText = [
+      `GlobalRent — ${cur()[0]} (${cur()[1]})`,
+      `Unit: ${u.name}${u.tenant ? " · " + u.tenant : ""}`,
+      `Item: ${c.what}`,
+      `Due: ${c.due}`,
+      `Total: ${money(c.cents)}`,
+      `Paid: ${money(paid)}`,
+      `Balance: ${money(rem)}`,
+      `Status: ${c.status}`,
+      c.method ? `Method: ${c.method}${c.ref ? " #" + c.ref : ""}` : ""
+    ].filter(Boolean).join("\n");
+    $("#receiptModalTitle").textContent = c.status === "paid" ? "Payment receipt" : "Statement";
+    $("#receiptBody").innerHTML = `<div><b>${esc(u.name)}</b> · ${esc(c.what)}</div><dl><dt>Due</dt><dd class="num">${esc(c.due)}</dd><dt>Total</dt><dd class="num">${money(c.cents)}</dd><dt>Paid</dt><dd class="num">${money(paid)}</dd><dt>Balance</dt><dd class="num">${money(rem)}</dd><dt>Status</dt><dd>${esc(c.status)}</dd>${c.method ? `<dt>Method</dt><dd>${esc(c.method)}${c.ref ? " #" + esc(c.ref) : ""}</dd>` : ""}</dl>`;
+    $("#receiptModal").classList.add("open");
+  }
+  const closeReceipt = () => $("#receiptModal").classList.remove("open");
+  $("#closeReceiptModal").onclick = closeReceipt; $("#doneReceiptBtn").onclick = closeReceipt;
+  $("#copyReceiptBtn").onclick = () => copyText(lastReceiptText, "Receipt copied");
+  $("#receiptModal").addEventListener("click", e => { if (e.target === $("#receiptModal")) closeReceipt(); });
+
+  // ===== Wire Auth & Forms =====
+  $("#roleSwitch").addEventListener("click", e => { const b = e.target.closest("[data-role]"); if (b) setAuthRole(b.dataset.role); });
+  document.querySelectorAll("[data-auth-mode]").forEach(b => b.addEventListener("click", () => setAuthMode(b.dataset.authMode)));
+  $("#authTheme").onchange = e => applyTheme(e.target.value);
+
+  $("#loginForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const { identifier, password } = Object.fromEntries(new FormData(e.target));
+    const user = db.users.find(u => u.identifier.toLowerCase() === identifier.trim().toLowerCase() && u.role === authRole);
+    if (!user) return showAuthError(`No ${authRole} account found for that identifier.`);
+    if (user.password !== password) return showAuthError("Incorrect password.");
+    if (user.country && COUNTRIES[user.country]) db.country = user.country;
+    showAuthError("");
+    enterSession({ id: user.id, name: user.name, identifier: user.identifier, role: user.role, unitCode: user.unitCode || "" });
+  });
+
+  $("#signupForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(e.target));
+    const norm = d.identifier.trim().toLowerCase();
+    if (db.users.some(u => u.identifier.toLowerCase() === norm && u.role === authRole)) {
+      return showAuthError(`A ${authRole} account with that identifier already exists.`);
+    }
+    const country = COUNTRIES[d.country] ? d.country : "PH";
+    const user = { id: uid(), name: d.name.trim(), identifier: d.identifier.trim(), password: d.password, role: authRole, country, unitCode: authRole === "tenant" ? (d.unitCode || "").trim() : "" };
+    db.users.push(user);
+    db.country = country;
+    loadSampleData(false);
+    showAuthError("");
+    enterSession({ id: user.id, name: user.name, identifier: user.identifier, role: user.role, unitCode: user.unitCode });
+  });
+
+  function loginDemo(role) {
+    const ident = role === "landlord" ? "landlord@globalrent.local" : "maya@globalrent.local";
+    let user = db.users.find(u => u.identifier.toLowerCase() === ident && u.role === role);
+    if (!user) {
+      user = { id: uid(), name: role === "landlord" ? "Elena Reyes" : "Maya Santos", identifier: ident, password: "demo", role, country: db.country || "PH", unitCode: role === "tenant" ? "Apt 2A" : "" };
+      db.users.push(user);
+    }
+    loadSampleData(false);
+    enterSession({ id: user.id, name: user.name, identifier: user.identifier, role: user.role, unitCode: user.unitCode });
+  }
+  $("#demoLandlordBtn").onclick = () => loginDemo("landlord");
+  $("#demoTenantBtn").onclick = () => loginDemo("tenant");
+  $("#guestPreviewBtn").onclick = () => {
+    loadSampleData(false);
+    enterSession({ id: "guest", name: authRole === "tenant" ? "Guest Tenant" : "Guest Landlord", identifier: "guest", role: authRole, unitCode: "Apt 2A", guest: true });
+  };
+  $("#signOutBtn").onclick = signOut;
+  $("#signOutMoreBtn").onclick = signOut;
+
+  function bindForm(sel, fn) {
+    const el = $(sel);
+    if (!el) return;
+    el.addEventListener("submit", e => {
+      e.preventDefault();
+      const d = Object.fromEntries(new FormData(e.target));
+      if (fn(d, e.target) !== false) {
+        e.target.reset();
+        e.target.querySelectorAll('[name="due"]').forEach(i => { i.value = todayISO(); });
+        $("#graceDays").value = db.policy.graceDays ?? 5;
+        $("#lateFeePct").value = db.policy.lateFeePct ?? 5;
+        render();
+      }
+    });
+  }
+
+  bindForm("#railForm", d => {
+    const prev = db.rails[db.country] || {};
+    db.rails[db.country] = { method: d.method, handle: (d.handle || "").trim(), payload: (d.payload || "").trim(), qrData: prev.qrData || "" };
+    toast("Rail saved");
+    return false;
+  });
+  $("#railQrFile").onchange = e => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    readImageFile(file, 512, url => {
+      const r = (db.rails[db.country] ??= { method: cur()[4][0], handle: "", payload: "", qrData: "" });
+      r.qrData = url;
+      render();
+      toast("QR image saved");
+    });
+    e.target.value = "";
+  };
+  $("#clearRailQrBtn").onclick = () => {
+    if (db.rails[db.country]) db.rails[db.country].qrData = "";
+    render();
+    toast("QR image cleared");
+  };
+
+  bindForm("#unitForm", d => {
+    book().units.push({ id: uid(), name: d.name.trim(), tenant: (d.tenant || "").trim(), rent: minor(d.rent), deposit: minor(d.deposit), cycle: d.cycle, people: Math.max(1, Number(d.people) || 1), payHandle: "", payPayload: "", payQrData: "" });
+    toast("Unit added");
+  });
+  bindForm("#chargeForm", d => {
+    if (!d.unit) { toast("Add a unit first"); return false; }
+    book().charges.push({ id: uid(), unit: d.unit, what: d.what.trim(), cents: minor(d.amt), paidCents: 0, due: d.due, kind: "other", status: "due" });
+    toast("Charge added");
+  });
+  bindForm("#billRentForm", d => {
+    db.policy.graceDays = Math.max(0, Number(d.grace) || 0);
+    db.policy.lateFeePct = Math.max(0, Number(d.feePct) || 0);
+    const k = book();
+    const list = k.units.filter(u => u.tenant && u.cycle === d.cycle && !k.charges.some(c => c.unit === u.id && c.kind === "rent" && c.due === d.due));
+    list.forEach(u => k.charges.push({ id: uid(), unit: u.id, what: "Rent", cents: u.rent, paidCents: 0, due: d.due, kind: "rent", status: "due" }));
+    toast(`Billed ${list.length} unit(s)`);
+  });
+  $("#applyFeesBtn").onclick = () => {
+    const pct = Number(db.policy.lateFeePct) || 0;
+    if (!pct) { toast("Set late fee % first"); return; }
+    const k = book();
+    let count = 0;
+    k.charges.forEach(c => {
+      if (c.kind === "rent" && pastGrace(c) && !c.lateFeeApplied) {
+        const fee = Math.round(remCents(c) * (pct / 100));
+        if (fee > 0) {
+          c.lateFeeApplied = true;
+          k.charges.push({ id: uid(), unit: c.unit, what: `Late fee (${pct}%)`, cents: fee, paidCents: 0, due: todayISO(), kind: "fee", status: "due" });
+          count++;
+        }
+      }
+    });
+    render();
+    toast(count ? `Applied ${count} late fee(s)` : "No eligible overdue rents");
+  };
+  bindForm("#utilityForm", d => {
+    const occ = book().units.filter(u => u.tenant);
+    if (!occ.length) { toast("Add an occupied unit first"); return false; }
+    const weights = occ.map(u => d.how === "people" ? Math.max(1, Number(u.people) || 1) : 1);
+    shares(minor(d.amt), weights).forEach((v, i) => book().charges.push({ id: uid(), unit: occ[i].id, what: d.what.trim(), cents: v, paidCents: 0, due: d.due, kind: "utility", status: "due" }));
+    toast(`Split across ${occ.length} unit(s)`);
+  });
+
+  bindForm("#receiptMetaForm", d => {
+    const b = getBill();
+    b.title = d.title.trim(); b.pay = (d.pay || "").trim();
+    b.svc = Math.max(0, Number(d.svc) || 0); b.tax = Math.max(0, Number(d.tax) || 0);
+    b.names = [...new Set(d.names.split(",").map(x => x.trim()).filter(Boolean))];
+    b.items.forEach(i => { i.who = i.who.filter(n => b.names.includes(n)); });
+    b.paid = [];
+    toast("Details saved");
+  });
+  bindForm("#receiptItemsForm", d => {
+    const b = getBill();
+    let count = 0;
+    for (const line of d.lines.split("\n").filter(l => l.trim())) {
+      const m = line.trim().match(/^(.*\S)\s+\D{0,3}?([\d,]+(?:\.\d+)?)$/);
+      if (m) { b.items.push({ n: m[1].trim(), c: minor(m[2].replace(/,/g, "")), who: [] }); count++; }
+    }
+    b.paid = [];
+    toast(`Added ${count} item(s)`);
+  });
+  bindForm("#repairForm", d => { book().fixes.unshift({ id: uid(), where: d.where.trim(), what: d.what.trim(), pri: d.pri, state: "Open" }); toast("Repair logged"); });
+  bindForm("#noticeForm", d => { book().notes.unshift({ id: uid(), text: d.text.trim(), date: todayISO() }); toast("Notice posted"); });
+
+  function runAsk(q) {
+    const out = $("#askOut");
+    const m = q.match(/split\s+([\d.,]+)\D+?(\d+)/i);
+    const open = book().charges.filter(c => c.status !== "paid");
+    if (m && +m[2] > 0 && +m[2] <= 500) {
+      out.textContent = shares(minor(m[1].replace(/,/g, "")), Array(+m[2]).fill(1)).map((v, i) => `${i + 1}: ${money(v)}`).join("\n");
+    } else if (/remind/i.test(q)) {
+      const hits = open.filter(c => c.status === "due" && q.toLowerCase().includes((unitOf(c).tenant || unitOf(c).name).toLowerCase()));
+      out.textContent = hits.map(c => {
+        const u = unitOf(c);
+        const l = $("#lang").value;
+        const w = c.what === "Rent" ? ({ ja: "家賃", ko: "월세", zh: "房租", th: "เช่า", fil: "upa" }[l] || "rent") : c.what;
+        return LANGS[l][1](u.tenant || u.name, w, money(remCents(c)), c.due);
+      }).join("\n\n") || "No unpaid charge for that name.";
+    } else if (/who|overdue|unpaid|pending/i.test(q)) {
+      const list = /overdue/i.test(q) ? open.filter(isOverdue) : open;
+      out.textContent = list.map(c => `${unitOf(c).tenant || unitOf(c).name} (${unitOf(c).name}): ${money(remCents(c))} ${c.what}, ${c.status === "review" ? "review" : "due " + c.due}`).join("\n") || "Nothing open.";
+    } else {
+      out.textContent = "Try: who is overdue, remind Maya, or split 120 across 3.";
+    }
+    $("#askCopyWrap").style.display = out.textContent ? "block" : "none";
+  }
+  $("#askForm").addEventListener("submit", e => { e.preventDefault(); runAsk(e.target.elements.q.value); });
+  $("#copyAskBtn").onclick = () => copyText($("#askOut").textContent, "Reminder copied");
+
+  document.body.addEventListener("click", e => {
+    const go = e.target.closest("[data-go]");
+    if (go) { switchTab(go.dataset.go); return; }
+
+    const quick = e.target.closest("[data-quick]");
+    if (quick) { $("#askForm").elements.q.value = quick.dataset.quick; runAsk(quick.dataset.quick); return; }
+
+    const filt = e.target.closest("[data-filter]");
+    if (filt) { ledgerFilter = filt.dataset.filter; document.querySelectorAll("[data-filter]").forEach(b => b.classList.toggle("active", b === filt)); renderLedger(); return; }
+
+    const th = e.target.closest("[data-theme-opt]");
+    if (th) { applyTheme(th.dataset.themeOpt); toast(`Theme: ${th.textContent}`); return; }
+
+    const actBtn = e.target.closest("[data-act]");
+    if (actBtn) {
+      const { act, id } = actBtn.dataset;
+      const k = book();
+      const c = k.charges.find(x => x.id === id);
+      if (act === "editu") { openUnitModal(id); return; }
+      if (act === "openpay") { openPayModal(id); return; }
+      if (act === "receipt" && c) { openReceipt(c); return; }
+      if (act === "remind" && c) { switchTab("home"); runAsk(`remind ${unitOf(c).tenant || unitOf(c).name}`); return; }
+      if (act === "approve" && c) {
+        c.paidCents = (c.paidCents || 0) + (c.pendingCents || remCents(c));
+        c.pendingCents = 0;
+        c.status = remCents(c) <= 0 ? "paid" : "due";
+        if (c.status === "paid") c.paidAt = todayISO();
+        toast("Approved");
+      } else if (act === "return" && c) {
+        c.pendingCents = 0;
+        if (c.status === "paid") { c.paidCents = 0; delete c.paidAt; }
+        c.status = "due";
+        toast("Returned to unpaid");
+      } else if (act === "delc") {
+        if (!arm(actBtn, "Tap again")) return;
+        k.charges = k.charges.filter(x => x.id !== id); toast("Deleted");
+      } else if (act === "delu") {
+        if (!arm(actBtn, "Tap again")) return;
+        const u = k.units.find(x => x.id === id);
+        if (u) k.charges.forEach(ch => { if (ch.unit === id) ch.label = u.name + (u.tenant ? " · " + u.tenant : ""); });
+        k.units = k.units.filter(x => x.id !== id); toast("Unit removed");
+      }
+      render(); return;
+    }
+
+    const billBtn = e.target.closest("[data-bill]");
+    if (billBtn) {
+      const b = getBill();
+      const { bill: act, i, n } = billBtn.dataset;
+      const flip = (a, v) => a.includes(v) ? a.filter(x => x !== v) : [...a, v];
+      if (act === "copy") {
+        const msg = `${b.title || "Receipt"}: hi ${n}, your share is ${money(calcBill().each[i])}.${b.pay ? " Pay via " + b.pay + "." : ""}`;
+        const fb = $("#shareFallback"); fb.style.display = "block"; fb.value = msg;
+        copyText(msg, "Share message copied"); return;
+      }
+      if (act === "clear") { if (!arm(billBtn, "Tap again")) return; delete book().bill; $("#shareFallback").style.display = "none"; toast("Cleared"); }
+      else if (act === "who") { b.items[i].who = flip(b.items[i].who, n); b.paid = []; }
+      else if (act === "all") { b.items[i].who = [...b.names]; b.paid = []; }
+      else if (act === "drop") { b.items.splice(Number(i), 1); b.paid = []; }
+      else if (act === "senior") { b.senior = flip(b.senior, n); b.paid = []; }
+      else if (act === "paid") { b.paid = flip(b.paid, n); }
+      render(); return;
+    }
+
+    const xBtn = e.target.closest("[data-x]");
+    if (xBtn) {
+      const { x: act, id } = xBtn.dataset;
+      const k = book();
+      if (act === "notecopy") { const n = k.notes.find(y => y.id === id); if (n) copyText(n.text, "Copied"); return; }
+      if (act === "trip") {
+        const b = getBill();
+        if (!b.items.length || b.items.some(it => !it.who.length)) { toast("Assign every item first"); return; }
+        k.trip.push({ owe: b.names.map((nm, idx) => [nm, calcBill().each[idx]]) });
+        delete k.bill; $("#shareFallback").style.display = "none"; toast("Saved to trip");
+      } else if (act === "tripclear") { if (!arm(xBtn, "Tap again")) return; k.trip = []; toast("Trip ended"); }
+      else if (act === "fixnext") { const f = k.fixes.find(y => y.id === id); if (f) f.state = f.state === "Open" ? "In progress" : "Done"; toast("Updated"); }
+      else if (act === "fixdel") { k.fixes = k.fixes.filter(y => y.id !== id); toast("Cleared"); }
+      else if (act === "notedel") { k.notes = k.notes.filter(y => y.id !== id); toast("Deleted"); }
+      render();
+    }
+  });
+
+  $("#ledgerSearch").addEventListener("input", renderLedger);
+  $("#sampleBtn").onclick = () => { loadSampleData(true); render(); toast("Sample data loaded"); };
+  $("#quickSampleBtn").onclick = () => { loadSampleData(true); render(); toast("Sample data loaded"); };
+
+  function saveBlob(name, text, type) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type }));
+    a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    toast(`Saved ${name}`);
+  }
+  const csvCell = v => `"${String(v ?? "").replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`;
+
+  $("#csvBtn").onclick = () => {
+    const rows = [
+      ["Unit", "Tenant", "Item", "Total", "Paid", "Balance", "Currency", "Due", "Status", "Method", "Ref"],
+      ...book().charges.map(c => { const u = unitOf(c); return [u.name, u.tenant, c.what, (c.cents / scale()).toFixed(cur()[2]), ((c.paidCents || 0) / scale()).toFixed(cur()[2]), (remCents(c) / scale()).toFixed(cur()[2]), cur()[1], c.due, c.status, c.method || "", c.ref || ""]; })
+    ];
+    saveBlob(`globalrent-${db.country}.csv`, "\ufeff" + rows.map(r => r.map(csvCell).join(",")).join("\r\n"), "text/csv;charset=utf-8");
+  };
+  $("#backupBtn").onclick = () => saveBlob("globalrent-backup.json", JSON.stringify(db, null, 2), "application/json");
+  $("#restoreFile").onchange = async e => {
+    try {
+      const f = e.target.files?.[0]; if (!f) return;
+      const d = JSON.parse(await f.text());
+      if (!COUNTRIES[d.country] || !d.books) throw new Error();
+      db = { theme: "system", policy: { graceDays: 5, lateFeePct: 5 }, rails: {}, session: db.session, users: db.users || [], ...d };
+      applyTheme(db.theme || "system"); syncApp(); toast("Backup restored");
+    } catch { toast("Invalid backup JSON"); }
+    e.target.value = "";
+  };
+
+  window.addEventListener("pagehide", stopCamera);
+
+  // Init
+  const countryOpts = Object.entries(COUNTRIES).map(([k, v]) => `<option value="${k}">${v[0]} (${v[1]})</option>`).join("");
+  $("#country").innerHTML = countryOpts;
+  $("#signupCountry").innerHTML = countryOpts;
+  $("#signupCountry").value = db.country;
+  $("#lang").innerHTML = Object.entries(LANGS).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join("");
+  $("#country").onchange = e => { db.country = e.target.value; $("#lang").value = cur()[5]; render(); toast(`Switched to ${cur()[0]}`); };
+  $("#headerSub").textContent = new Date().toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+  document.querySelectorAll('input[type="date"][name="due"]').forEach(i => { i.value = todayISO(); });
+
+  applyTheme(db.theme || "system");
+  setAuthRole("landlord");
+  setAuthMode("login");
+  syncApp();
+})();
+</script>
+</body>
+</html>
